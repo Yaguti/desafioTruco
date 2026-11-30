@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Truco Paulista – Simulador</title>
+<style>
+:root{--bg:#f4f1ea;--fg:#1d1d1b;--panel:#fff;--line:#d8d2c4;--blue:#2b6cb0;--red:#c53030;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17181a;--fg:#ece9e1;--panel:#25272a;--line:#3a3d41;--blue:#63a4ff;--red:#ff7b7b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#17181a;--fg:#ece9e1;--panel:#25272a;--line:#3a3d41;--blue:#63a4ff;--red:#ff7b7b;color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.app{max-width:1000px;margin:0 auto;padding:12px;display:grid;grid-template-columns:1fr 250px;gap:12px}
+@media(max-width:760px){.app{grid-template-columns:1fr}}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.score{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.score b{font-size:22px}.mid{text-align:center;font-size:13px}
+i{display:inline-block;width:12px;height:12px;border-radius:50%;border:1px solid var(--line);margin:0 2px;vertical-align:middle}
+i.w{background:var(--blue)}i.l{background:var(--red)}i.t{background:#999}
+.table{background:radial-gradient(#2f7d4f,#1f5c38);border-radius:16px;padding:10px;display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:6px;color:#fff;min-height:420px}
+.seat{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;position:relative}
+.p2{grid-area:1/2}.p3{grid-area:2/1}.p1{grid-area:2/3}.p0{grid-area:3/2}.center{grid-area:2/2}
+.nm{font-size:12px;padding:2px 8px;border-radius:99px;background:rgba(0,0,0,.35);text-align:center}
+.seat.turn .nm{background:#f6c945;color:#222;font-weight:700}
+.bub{position:absolute;top:-8px;z-index:5;background:#f6c945;color:#222;font-weight:800;padding:3px 10px;border-radius:10px;font-size:14px;display:none;white-space:nowrap}
+.hand{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;min-height:30px}
+.card{position:relative;width:clamp(46px,10vw,66px);aspect-ratio:5/7;border-radius:6px;background:#fffef9;color:#222;font-weight:700;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.45);user-select:none;overflow:hidden}
+.cn{position:absolute;left:3px;top:2px;font-size:clamp(10px,2.3vw,14px);line-height:1;text-align:center}
+.cn.b{left:auto;top:auto;right:3px;bottom:2px;transform:rotate(180deg)}
+.card u{position:absolute;text-decoration:none;font-size:clamp(11px,2.7vw,18px);line-height:1;transform:translate(-50%,-50%)}
+.card u.a{font-size:clamp(24px,5.5vw,38px)}
+.face{position:absolute;inset:17% 22%;border:1.5px solid currentColor;border-radius:3px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:clamp(16px,4vw,26px);line-height:1}
+.face em{font-style:normal;font-size:.6em}
+.bg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:clamp(16px,4vw,24px)}
+.card.sm .cn{font-size:9px}
+.card.cov{outline:2px dashed #f6c945;outline-offset:-6px}
+.card.r{color:#c53030}
+.card.back{background:repeating-linear-gradient(45deg,#2b4a8b,#2b4a8b 4px,#3b5cab 4px,#3b5cab 8px)}
+.card.sm{width:clamp(26px,6vw,38px);font-size:11px}
+.card.man{border-color:#f6c945;box-shadow:0 0 9px #f6c945}
+.card.play{cursor:pointer;transition:transform .1s}.card.play:hover{transform:translateY(-8px)}
+.center{display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:auto auto auto;place-items:center;gap:4px}
+.sl{min-height:30px}.t0{grid-area:3/2}.t3{grid-area:2/1}.t2{grid-area:1/2}.t1{grid-area:2/3}
+.vira{grid-area:2/2;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;opacity:.95}
+.acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px;min-height:40px}
+button{font:inherit;font-weight:600;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--fg);cursor:pointer}
+button.up{background:#d69e2e;color:#222}button.ok{background:#2f855a;color:#fff}button.no{background:#c53030;color:#fff}
+#msg{text-align:center;margin-top:8px;font-weight:600;min-height:22px}
+.log{height:420px;overflow-y:auto;font-size:13px;line-height:1.5}
+.log div{padding:2px 0;border-bottom:1px dashed var(--line)}
+h3{margin:0 0 6px;font-size:14px}details{margin-top:8px;font-size:13px}
+.table{position:relative}
+.deck{position:absolute;left:12px;top:12px;width:clamp(46px,10vw,66px);aspect-ratio:5/7}
+.deck .card{position:absolute;left:0;top:0}.deck .card:nth-child(2){left:2px;top:2px}.deck .card:nth-child(3){left:4px;top:4px}
+#start{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px));overflow:auto}
+.sp{max-width:660px;width:100%;text-align:center;padding:16px}
+.sp h2{margin:0 0 4px}.sp p{margin:4px 0;font-size:14px}
+.pf{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+@media(max-width:600px){.pf{grid-template-columns:1fr}}
+.pc{display:flex;flex-direction:column;gap:4px;align-items:center;padding:12px;text-align:center;font-weight:400;border:2px solid var(--line)}
+.pc .ic{font-size:30px}.pc b{font-size:16px;text-transform:capitalize}.pc small{font-size:12px;opacity:.85}.pc em{font-style:normal;font-size:11px;opacity:.75;margin-top:4px}
+.pc.sel{border-color:#2f855a;background:rgba(47,133,90,.18)}
+.nav{max-width:1000px;margin:0 auto;padding:10px 12px 0;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.nav .brand{font-weight:800;font-size:18px}.nav div{display:flex;gap:6px;flex-wrap:wrap}.nav button{padding:6px 10px;font-size:13px}
+#help{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px))}
+.hp{max-width:700px;width:100%;max-height:86vh;overflow:auto;padding:14px}
+.hh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:17px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.tabs button{padding:6px 10px;font-size:13px}.tabs button.on{background:#2f855a;color:#fff;border-color:#2f855a}
+#hbody{font-size:14px;line-height:1.5}#hbody p{margin:6px 0}
+#hbody table{border-collapse:collapse;display:block;overflow-x:auto;font-size:13px;margin:8px 0}#hbody td,#hbody th{border:1px solid var(--line);padding:4px 8px;text-align:left;vertical-align:top}
+.pnote{font-size:12px;opacity:.75;margin:10px 0 0}
+</style></head><body>
+<nav class="nav"><span class="brand">♠ Truco Paulista</span><div><button onclick="showStart()">🎮 Nova partida</button><button onclick="openHelp('regras')">📖 Como jogar</button><button class="up" onclick="openHelp('sinais')">🤝 Sinais e dinâmicas</button></div></nav>
+<div class="app">
+<div>
+ <div class="box score">
+  <div>Nós <b id="sA">0</b></div>
+  <div class="mid">Mão vale <b id="val">-</b><br><i id="pp0"></i><i id="pp1"></i><i id="pp2"></i></div>
+  <div><b id="sB">0</b> Eles</div>
+ </div>
+ <div class="table">
+ <div class="deck" id="deck"><div class="card back"></div><div class="card back"></div><div class="card back"></div></div>
+  <div class="seat p2" id="s2"><span class="bub" id="b2"></span><span class="nm" id="n2"></span><div class="hand" id="h2"></div></div>
+  <div class="seat p3" id="s3"><span class="bub" id="b3"></span><span class="nm" id="n3"></span><div class="hand" id="h3"></div></div>
+  <div class="center">
+   <div class="sl t2" id="t2"></div><div class="sl t3" id="t3"></div><div class="vira" id="vi"></div><div class="sl t1" id="t1"></div><div class="sl t0" id="t0"></div>
+  </div>
+  <div class="seat p1" id="s1"><span class="bub" id="b1"></span><span class="nm" id="n1"></span><div class="hand" id="h1"></div></div>
+  <div class="seat p0" id="s0"><span class="bub" id="b0"></span><div class="hand" id="h0"></div><span class="nm" id="n0"></span></div>
+ </div>
+ <div id="msg"></div>
+ <div class="acts" id="acts"></div>
+</div>
+<div class="box"><h3>Histórico</h3><div class="log" id="log"></div></div>
+<div id="help"><div class="box hp"><div class="hh"><b>📖 Ajuda</b><button onclick="closeHelp()">✕ Fechar</button></div><div class="tabs" id="tabs"></div><div id="hbody"></div><p class="pnote">⏸ O jogo fica em pausa enquanto a ajuda está aberta.</p></div></div>
+<div id="start"><div class="box sp"><h2>♠ Truco Paulista ♥</h2><p>Escolha o perfil do seu parceiro (bot). Ele joga ao seu lado contra os dois adversários.</p><div class="pf" id="pf"></div><button onclick="openHelp('perfis')">📖 Entender perfis e sinais</button> <button class="ok" onclick="startGame()">Começar partida</button></div></div>
+</div>
+<script>
+const RK=['4','5','6','7','Q','J','K','A','2','3'],ST=['♦','♠','♥','♣'],LAD=[1,3,6,9,12],
+CALL=['Truco!','Seis!','Nove!','Doze!'],BTN=['Truco','Seis','Nove','Doze'],
+NM=['Você','Adversário 1','Parceiro','Adversário 2'],
+PR=[null,{n:'blefador',b:.06,t:-.05},{n:'equilibrado',b:.03,t:0},{n:'cauteloso',b:.01,t:.05}];
+let G=0,S=[0,0],H={},mao=0,PAUSED=false;
+const $=i=>document.getElementById(i),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const lab=c=>RK[c.r]+ST[c.s],str=c=>c.r==H.man?10+c.s:c.r;
+const val=()=>H.sp=='onze'?3:H.sp=='ferro'?1:LAD[H.k];
+const avg=h=>h.length?h.reduce((a,c)=>a+str(c),0)/h.length/13:0,est=p=>avg(H.hand[p]);
+async function W(ms){const g=G;await sleep(ms);while(PAUSED)await sleep(150);if(g!==G)throw'abort'}
+function ask(){const g=G;return new Promise(r=>{H.res=v=>{H.res=null;r(v)}}).then(v=>{if(g!==G)throw'abort';return v})}
+const act=v=>{if(H.res)H.res(v)};
+function log(t){const d=document.createElement('div');d.textContent=t;$('log').appendChild(d);$('log').scrollTop=1e5}
+const msg=t=>$('msg').textContent=t;
+function say(p,t){const b=$('b'+p);b.textContent=t;b.style.display='block';clearTimeout(b.t);b.t=setTimeout(()=>b.style.display='none',1800)}
+function setActs(l){const a=$('acts');a.innerHTML='';l.forEach(([t,v,c])=>{const b=document.createElement('button');b.textContent=t;b.className=c||'';b.onclick=()=>v=='new'?showStart():act(v);a.appendChild(b)})}
+const PIPS={A:[[50,50]],'2':[[50,22],[50,78]],'3':[[50,22],[50,50],[50,78]],'4':[[30,22],[70,22],[30,78],[70,78]],'5':[[30,22],[70,22],[50,50],[30,78],[70,78]],'6':[[30,22],[70,22],[30,50],[70,50],[30,78],[70,78]],'7':[[30,22],[70,22],[50,36],[30,50],[70,50],[30,78],[70,78]]};
+const cardH=(c,x='',i='')=>{const R=RK[c.r],s=ST[c.s],sm=x.includes('sm');let mid;
+ if(sm)mid=`<b class="bg">${s}</b>`;
+ else if(PIPS[R])mid=PIPS[R].map(([l,t])=>`<u class="${R=='A'?'a':''}" style="left:${l}%;top:${t}%${t>50?';transform:translate(-50%,-50%) rotate(180deg)':''}">${s}</u>`).join('');
+ else mid=`<div class="face">${R}<em>${s}</em></div>`;
+ return `<div class="card ${c.s%2?'':'r'} ${c.r==H.man?'man':''} ${x}" ${i!==''?`data-i="${i}"`:''}><div class="cn">${R}<br>${s}</div>${mid}<div class="cn b">${R}<br>${s}</div></div>`};
+const back=(x='',i='')=>`<div class="card back ${x}" ${i!==''?`data-i="${i}"`:''}></div>`;
+function render(){
+ const can=H.turn===0&&!!H.res&&!H.over;
+ for(let p=0;p<4;p++){
+  const h=H.hand?H.hand[p]:[];let s='';
+  h.forEach((c,i)=>{
+   if(p==0)s+=H.blind?back(can?'play':'',i):cardH(c,can?'play':'',i);
+   else if(p==2&&H.showP)s+=cardH(c,'sm');
+   else s+=back('sm')});
+  $('h'+p).innerHTML=s;
+  $('s'+p).classList.toggle('turn',H.turn===p);
+  $('t'+p).innerHTML=H.table&&H.table[p]?(H.cov&&H.cov[p]?back('cov'):cardH(H.table[p])):'';
+ }
+ $('vi').innerHTML=H.vira?cardH(H.vira)+`<span>Vira · manilha: <b>${RK[H.man]}</b></span>`:'';
+ $('sA').textContent=S[0];$('sB').textContent=S[1];
+ $('val').textContent=H.hand?val()+(H.sp?(H.sp=='onze'?' (onze)':' (ferro)'):''):'-';
+ for(let i=0;i<3;i++){const r=H.rs&&H.rs[i];$('pp'+i).className=r===undefined?'':r==='T'?'t':r==0?'w':'l'}
+}
+$('h0').onclick=e=>{const c=e.target.closest('.card');if(c&&c.dataset.i!==undefined&&H.turn===0&&H.res)act('c'+c.dataset.i)};
+function deal(){const d=[];for(let r=0;r<10;r++)for(let s=0;s<4;s++)d.push({r,s});
+ for(let i=39;i>0;i--){const j=Math.random()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]]}
+ H.hand=[0,1,2,3].map(p=>d.slice(p*3,p*3+3));H.vira=d[12];H.man=(H.vira.r+1)%10}
+function trick(lead){let best=-1,ps=[];
+ for(let k=0;k<4;k++){const p=(lead+k)%4,s=H.cov[p]?-1:str(H.table[p]);if(s>best){best=s;ps=[p]}else if(s==best)ps.push(p)}
+ return new Set(ps.map(p=>p%2)).size>1?{w:'T',lead}:{w:ps[0]%2,lead:ps[0]}}
+function evalH(r){const n=r.length,a=r.filter(x=>x===0).length,b=r.filter(x=>x===1).length;
+ if(a==2)return 0;if(b==2)return 1;
+ if(n==2&&a+b==1)return a?0:1;
+ if(n==3){if(a>b)return 0;if(b>a)return 1;const f=r.find(x=>x!=='T');return f===undefined?H.mao%2:f}
+ return null}
+function award(t,pts,why){S[t]+=pts;H.over=true;H.turn=-1;setActs([]);
+ const m=why||((t?'Eles':'Nós')+' ganharam '+pts+' ponto'+(pts>1?'s':''));msg(m);log(m+' | Placar '+S[0]+' x '+S[1]);render()}
+const canTruco=p=>!H.sp&&H.last!==p%2&&H.k<4;
+function botAns(q,nx){const e=est(q)+(Math.random()-.5)*.2,th=.32+.09*nx+PR[q].t+(H.caught>0?.1:H.caught<0?-.1:0);
+ if(nx<4&&e>th+.22&&Math.random()<.5)return'u';return e>th?'a':'r'}
+function botTruco(p){let e=est(p);const r=Math.random(),P=PR[p];
+ if(p==2){if(H.stop)return false;e+=({m:.15,f:.1,w:-.12})[H.hs]||0}
+ else if(p%2)e+=H.caught<0?.12:H.caught>0?-.08:0;
+ return(e>(P.e||.62)&&r<(P.pr||.35))||r<P.b}
+function botPick(p){const h=H.hand[p],idx=h.map((c,i)=>i).sort((a,b)=>str(h[a])-str(h[b])),pl=[0,1,2,3].filter(q=>H.table[q]);
+ if(!pl.length){if(p==2&&(H.hs=='m'||H.hs=='f'))return idx[0];if(p==2&&H.hs=='w')return idx[idx.length-1];
+  return H.rs.length==0&&h.length==3?idx[PR[p].l===undefined?1:PR[p].l]:idx[idx.length-1]}
+ let bs=-1,bp=-1;pl.forEach(q=>{const s=H.cov[q]?-1:str(H.table[q]);if(s>bs){bs=s;bp=q}});
+ if(bp%2==p%2)return idx[0];
+ const w=idx.find(i=>str(h[i])>bs);return w!==undefined?w:idx[0]}
+function flyFrom(el,r,dur,flip,delay=0){const t=el.getBoundingClientRect(),dx=r.left+r.width/2-(t.left+t.width/2),dy=r.top+r.height/2-(t.top+t.height/2),s=r.width/t.width;
+ el.animate([{transform:`translate(${dx}px,${dy}px) scale(${s})${flip?' rotateY(90deg)':''}`,opacity:flip?.5:1},{transform:'none',opacity:1}],{duration:dur,delay,easing:'cubic-bezier(.2,.8,.3,1)',fill:'backwards'})}
+async function dealAnim(){const d=$('deck').getBoundingClientRect();let n=0;
+ for(let k=0;k<3;k++)for(let q=0;q<4;q++){const el=$('h'+((mao+q)%4)).children[k];if(el)flyFrom(el,d,550,true,n++*170)}
+ const v=$('vi').querySelector('.card');if(v)flyFrom(v,d,550,true,n*170+150);
+ await W(n*170+900)}
+async function sweep(win){const r=(win<0?$('deck'):$('s'+win)).getBoundingClientRect();
+ for(let p=0;p<4;p++){const el=$('t'+p).querySelector('.card');if(!el)continue;const t=el.getBoundingClientRect();
+  el.animate([{transform:'none',opacity:1},{transform:`translate(${r.left+r.width/2-t.left-t.width/2}px,${r.top+r.height/2-t.top-t.height/2}px) scale(.5)`,opacity:0}],{duration:650,easing:'ease-in',fill:'forwards'})}
+ await W(700);H.table=[null,null,null,null];H.cov=[0,0,0,0];render()}
+const SG={m:{ic:'😉',t:'Tenho manilha',v:2},f:{ic:'💪',t:'Mão forte',v:1},w:{ic:'😬',t:'Mão fraca',v:-1},g:{ic:'🔥',t:'Pode pedir truco',v:1},s:{ic:'✋',t:'Não peça truco',v:-1}};
+function botCover(p,i){if(!H.rs.length||!H.table.some(Boolean))return false;let bs=-1,bp=-1;
+ [0,1,2,3].forEach(q=>{if(!H.table[q])return;const s=H.cov[q]?-1:str(H.table[q]);if(s>bs){bs=s;bp=q}});
+ return(bp%2==p%2||str(H.hand[p][i])<=bs)&&Math.random()<.7}
+async function hint(p,asked){
+ const e=est(2),hm=H.hand[2].some(c=>c.r==H.man);let k=hm?'m':e>.55?'f':e<.3?'w':null;
+ if(!k){if(asked){say(2,'🤷');log('Parceiro: sem nada de especial na mão.')}return}
+ if(Math.random()<(PR[2].lie||0))k=k=='w'?'f':'w';
+ const g=SG[k];say(2,g.ic);log('Parceiro sinalizou: '+g.ic+' '+g.t);
+ if(Math.random()<.18){H.caught=g.v;say(1,'👀');log('⚠ Os adversários perceberam o sinal do seu parceiro!')}
+ await W(900)}
+async function signalMenu(){
+ msg('Escolha um sinal para o parceiro (1 por rodada). Os adversários podem notar!');
+ setActs([...Object.entries(SG).map(([k,s])=>[s.ic+' '+s.t,'g'+k,'']),['❓ Perguntar ao parceiro','gq',''],['📖 O que significam?','gh',''],['Voltar','gx','no']]);
+ const s=await ask();setActs([]);
+ if(s=='gh'){const g0=G;openHelp('sinais');while(PAUSED)await sleep(200);if(g0!==G)throw'abort';return signalMenu()}
+ if(typeof s!=='string'||s[0]!=='g'||s=='gx')return;
+ H.sigRd=H.rs.length;
+ if(s=='gq'){say(0,'❓');log('Você perguntou ao parceiro: o que você tem?');await W(900);await hint(2,true);return}
+ const k=s.slice(1),g=SG[k];say(0,g.ic);log('Você sinalizou ao parceiro: '+g.ic+' '+g.t);
+ if(k=='g'){H.go=true;H.stop=false}else if(k=='s'){H.stop=true;H.go=false}else H.hs=k;
+ await W(800);say(2,'👍');log('Parceiro entendeu o sinal.');
+ if(Math.random()<.18){H.caught=g.v;say(1,'👀');log('⚠ Os adversários perceberam o seu sinal!')}
+ await W(700)}
+function play(p,i,cov){const src=$('h'+p).children[i],r=src?src.getBoundingClientRect():null;
+ const c=H.hand[p].splice(i,1)[0];H.table[p]=c;H.cov[p]=cov?1:0;H.turn=-1;render();log(NM[p]+(cov?' jogou uma carta coberta':' jogou '+lab(c)));
+ const el=$('t'+p).querySelector('.card');if(el&&r)flyFrom(el,r,750,p!=0||H.blind||cov)}
+async function truco(t,p){
+ for(;;){
+  const nx=H.k+1,prev=LAD[H.k],rt=1-t;H.last=t;
+  say(p,CALL[H.k]);log(NM[p]+' pediu '+BTN[H.k]+' (vale '+LAD[nx]+')');render();await W(1500);
+  let a,q=0;
+  if(rt==0){msg(NM[p]+' pediu '+BTN[H.k]+'! O que você faz?');
+   setActs([['Aceitar','a','ok'],['Correr','r','no'],...(nx<4?[['Aumentar ('+BTN[nx]+')','u','up']]:[])]);
+   a=await ask();setActs([])}
+  else{q=[1,3][Math.random()*2|0];msg(NM[q]+' está pensando...');await W(2000+Math.random()*2000);a=botAns(q,nx)}
+  if(a=='r'){say(q,'Correr!');log(NM[q]+' correu.');award(t,prev,(t?'Eles':'Nós')+' ganharam '+prev+' ponto'+(prev>1?'s':'')+' (adversário correu)');return}
+  H.k=nx;
+  if(a=='a'){say(q,'Aceito!');log('Aceito! A mão agora vale '+LAD[H.k]);msg('Aceito! A mão vale '+LAD[H.k]);render();return}
+  t=rt;p=q;
+ }
+}
+async function turn(p){
+ H.turn=p;render();
+ if(p==0){
+  for(;;){
+   const can=canTruco(0),cv=H.rs.length>0,sg=H.sigRd!==H.rs.length&&H.sp!=='ferro';
+   msg(H.cover?'Modo coberta: clique na carta que quer jogar virada':'Sua vez: clique em uma carta'+(can?' ou peça '+BTN[H.k]:''));
+   setActs([...(can?[[BTN[H.k]+'!','t','up']]:[]),...(cv?[[H.cover?'✔ Coberta ligada (desligar)':'Jogar coberta','v',H.cover?'ok':'']]:[]),...(sg?[['🤝 Sinais','sg','']]:[])]);render();
+   const v=await ask();setActs([]);
+   if(v=='v'){H.cover=!H.cover;continue}
+   if(v=='sg'){await signalMenu();continue}
+   if(v=='t'){await truco(0,0);if(H.over)return;H.turn=0;render();continue}
+   if(typeof v=='string'&&v[0]=='c'){play(0,+v.slice(1),H.cover);H.cover=false;return}
+  }
+ }
+ msg('Vez de '+NM[p]+' (pensando...)');await W(1800+Math.random()*1800);
+ if(p==2&&!H.hinted&&Math.random()<.5){H.hinted=1;await hint(2,false)}
+ if(canTruco(p)&&(botTruco(p)||(p==2&&H.go&&est(2)>.3))){if(p==2)H.go=false;await truco(p%2,p);if(H.over)return}
+ const bi=botPick(p);play(p,bi,botCover(p,bi));await W(1000)
+}
+async function playHand(){
+ H={k:0,last:null,sp:null,rs:[],over:false,table:[null,null,null,null],turn:-1,mao,res:null,blind:false,showP:false,cov:[0,0,0,0],cover:false,hs:null,go:false,stop:false,caught:0,sigRd:-1,hinted:0};
+ deal();log('— Nova mão — começa: '+NM[mao]);log('Vira: '+lab(H.vira)+' → manilha: '+RK[H.man]);render();msg('Distribuindo cartas...');await dealAnim();
+ const a=S[0]==11,b=S[1]==11;
+ if(a&&b){H.sp='ferro';H.blind=true;log('Mão de ferro (11 x 11): ninguém vê as cartas.');msg('Mão de ferro! Você joga às cegas.')}
+ else if(a||b){H.sp='onze';
+  if(a){H.showP=true;render();msg('Mão de onze! Veja as cartas do seu parceiro. Jogar vale 3 pontos.');
+   setActs([['Jogar (vale 3)','j','ok'],['Correr (+1 para eles)','c','no']]);const v=await ask();setActs([]);
+   if(v=='c'){award(1,1,'Você correu da mão de onze: +1 para eles');return}H.showP=false}
+  else{if((est(1)+est(3))/2<.38){award(0,1,'Adversários correram da mão de onze: +1 para nós');return}log('Adversários jogam a mão de onze (vale 3).')}
+ }
+ let lead=mao;
+ for(let rd=0;rd<3;rd++){
+  H.table=[null,null,null,null];render();
+  for(let j=0;j<4&&!H.over;j++)await turn((lead+j)%4);
+  if(H.over)return;
+  render();await W(1900);
+  const r=trick(lead);H.rs.push(r.w);lead=r.lead;
+  log('Rodada '+(rd+1)+': '+(r.w==='T'?'empate (embuchou)':(r.w?'Eles':'Nós')+' venceram ('+NM[r.lead]+' com '+lab(H.table[r.lead])+')'));
+  render();
+  const w=evalH(H.rs);
+  if(w!==null){await W(900);await sweep(r.w==='T'?-1:r.lead);award(w,val());return}
+  msg('Rodada '+(rd+1)+': '+(r.w==='T'?'empate':(r.w?'Eles':'Nós')+' venceram'));await W(1300);await sweep(r.w==='T'?-1:r.lead);
+ }
+}
+async function match(){
+ while(S[0]<12&&S[1]<12){await playHand();if(S[0]>=12||S[1]>=12)break;await W(2800);mao=(mao+1)%4}
+ const w=S[0]>=12;msg(w?'🏆 Sua dupla venceu a partida!':'Os adversários venceram a partida.');
+ log('Fim de jogo: '+S[0]+' x '+S[1]);H.turn=-1;render();setActs([['Jogar novamente','new','ok']])}
+function newGame(){G++;if(H.res)H.res(null);S=[0,0];mao=0;H={};$('log').innerHTML='';setActs([]);
+ match().catch(e=>{if(e!=='abort')console.error(e)})}
+const PF={
+ cauteloso:{n:'cauteloso',ic:'🛡️',b:.01,t:.05,e:.7,pr:.3,l:0,lie:0,d:'Joga seguro. Só pede truco com mão forte e abre a rodada com a carta mais fraca, guardando as melhores.',tr:['Blefe: baixo','Truco: raro','Abre com: carta fraca','Sinais: sempre sinceros']},
+ equilibrado:{n:'equilibrado',ic:'⚖️',b:.04,t:0,e:.62,pr:.35,l:1,lie:.05,d:'Mistura segurança e ousadia. Pede truco com boa mão e abre a rodada com uma carta média.',tr:['Blefe: médio','Truco: moderado','Abre com: carta média','Sinais: raramente falsos']},
+ blefador:{n:'blefador',ic:'🎭',b:.1,t:-.05,e:.55,pr:.45,l:2,lie:.3,d:'Agressivo. Pede truco até com mão fraca para intimidar e abre a rodada com a carta mais forte.',tr:['Blefe: alto','Truco: frequente','Abre com: carta forte','Sinais: podem ser falsos']}
+};
+let SEL='equilibrado';
+function setNames(){for(let p=0;p<4;p++)$('n'+p).textContent=(p%2?'Eles · ':'Nós · ')+NM[p]+(PR[p]?' ('+PR[p].n+')':'')}
+function showStart(){G++;if(H.res)H.res(null);H={};setActs([]);msg('');render();
+ $('pf').innerHTML=Object.keys(PF).map(k=>`<button class="pc${k==SEL?' sel':''}" data-k="${k}"><span class="ic">${PF[k].ic}</span><b>${PF[k].n}</b><small>${PF[k].d}</small><em>${PF[k].tr.join(' · ')}</em></button>`).join('');
+ $('start').style.display='flex'}
+$('pf').onclick=e=>{const b=e.target.closest('.pc');if(b){SEL=b.dataset.k;document.querySelectorAll('.pc').forEach(x=>x.classList.toggle('sel',x===b))}};
+function startGame(){PR[2]=PF[SEL];setNames();$('start').style.display='none';newGame()}
+const TABS={regras:'📖 Regras',sinais:'🤝 Sinais',coberta:'Carta coberta',truco:'Truco e pontos',perfis:'Perfis dos bots'};
+const HELP={
+regras:`<p>Jogo de duplas: <b>você + Parceiro</b> contra <b>Adversário 1 e Adversário 2</b>. Vence a partida a primeira dupla a chegar a 12 pontos.</p><p>Baralho de 40 cartas (sem 8, 9 e 10). Da mais fraca para a mais forte: <b>4 5 6 7 Q J K A 2 3</b>.</p><p>A <b>manilha</b> é a carta seguinte à vira e vence todas as outras (brilho dourado). Entre manilhas: ♦ &lt; ♠ &lt; ♥ &lt; ♣.</p><p>Cada mão tem até 3 rodadas e ganha quem vencer 2. Se a 1ª empatar, a 2ª decide. Se uma dupla ganhou uma rodada e a outra empatou, quem ganhou leva a mão. Se cada dupla ganhou uma e a 3ª empatou, vale quem ganhou a 1ª. Se tudo empatar, ganha a dupla de quem começou a mão.</p>`,
+sinais:`<p>Na sua vez, o botão <b>🤝 Sinais</b> deixa você se comunicar em segredo com o parceiro. Você pode usar <b>1 sinal por rodada</b>, sem gastar a sua jogada.</p><table><tr><th>Sinal</th><th>Significa</th><th>O que o parceiro faz</th></tr><tr><td>😉</td><td>Tenho manilha</td><td>Abre a rodada com carta baixa e fica mais disposto a pedir truco</td></tr><tr><td>💪</td><td>Mão forte</td><td>Abre com carta baixa e pede truco com um pouco mais de facilidade</td></tr><tr><td>😬</td><td>Mão fraca</td><td>Assume a rodada: abre com a carta mais forte e pede menos truco</td></tr><tr><td>🔥</td><td>Pode pedir truco</td><td>Pede truco na vez dele, se a mão dele não for muito fraca</td></tr><tr><td>✋</td><td>Não peça truco</td><td>Não pede truco nesta mão</td></tr><tr><td>❓</td><td>Perguntar ao parceiro</td><td>Ele responde com um sinal sobre a mão dele (ou 🤷 se não tiver nada especial)</td></tr></table><p><b>O parceiro também sinaliza</b> por conta própria, às vezes, antes de jogar: 😉 (manilha), 💪 (mão forte) ou 😬 (mão fraca).</p><p><b>Risco:</b> a cada sinal, seu ou do parceiro, há 18% de chance de os adversários perceberem (👀). Se perceberem um sinal de mão forte, ficam mais cautelosos; se for de mão fraca, ficam mais agressivos.</p><p><b>Honestidade:</b> você pode mandar sinais falsos (blefe) e o parceiro vai confiar. Já o parceiro bot pode mentir conforme o perfil: o cauteloso nunca, o equilibrado raramente e o blefador com frequência.</p><p>Nas mãos de ferro (11 x 11) não há sinais.</p>`,
+coberta:`<p>A partir da <b>2ª rodada</b> você pode jogar uma carta <b>virada</b> (coberta).</p><p><b>Como usar:</b> na sua vez, clique em <b>Jogar coberta</b> (o botão fica verde) e depois clique na carta que quer descartar.</p><p>A coberta <b>não vale nada</b>: perde de qualquer carta descoberta e ninguém vê qual é. Se todas as cartas da rodada forem cobertas, a rodada empata.</p><p><b>Quando vale a pena:</b> quando seu parceiro já está ganhando a rodada ou quando você não tem como vencê-la. Assim você descarta uma carta fraca sem revelar o que tem na mão.</p><p>Os bots também cobrem cartas, só depois da 1ª rodada e nessas mesmas situações.</p>`,
+truco:`<p>Na sua vez (e na dos bots) é possível pedir <b>Truco</b>: a mão passa a valer 3 pontos. A dupla oposta pode <b>aceitar</b>, <b>correr</b> (quem pediu leva os pontos que valia antes) ou <b>aumentar</b>: Truco (3) → Seis (6) → Nove (9) → Doze (12).</p><p>Quem acabou de aumentar não pode aumentar de novo em seguida: só a dupla oposta pode.</p><p><b>Mão de onze:</b> quando uma dupla tem 11 pontos, a mão vale 3, ela vê as cartas do parceiro e decide jogar ou correr (dando 1 ponto aos adversários). Não há truco.</p><p><b>Mão de ferro (11 x 11):</b> vale 1 ponto, ninguém vê as cartas e não há truco nem sinais.</p>`,
+perfis:()=>`<p>Você escolhe o perfil do seu parceiro na tela inicial. Os adversários têm perfis fixos: o <b>Adversário 1 é blefador</b> e o <b>Adversário 2 é cauteloso</b>.</p><table><tr><th>Perfil</th><th>Estilo</th><th>Detalhes</th></tr>${Object.values(PF).map(p=>`<tr><td>${p.ic} ${p.n}</td><td>${p.d}</td><td>${p.tr.join('<br>')}</td></tr>`).join('')}</table>`};
+function showTab(k){$('tabs').innerHTML=Object.entries(TABS).map(([x,t])=>`<button data-k="${x}" class="${x==k?'on':''}">${t}</button>`).join('');const v=HELP[k];$('hbody').innerHTML=typeof v=='function'?v():v}
+function openHelp(k){PAUSED=true;showTab(k||'regras');$('help').style.display='flex'}
+function closeHelp(){PAUSED=false;$('help').style.display='none'}
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.k)};
+$('help').onclick=e=>{if(e.target.id=='help')closeHelp()};
+document.addEventListener('keydown',e=>{if(e.key=='Escape')closeHelp()});
+setNames();showStart();
+</script></body></html>
